@@ -28,7 +28,15 @@ class DataManagementController extends Controller
             ->orderBy('code')
             ->get();
         $apbdAccounts = MasterApbdAccount::orderBy('id')->get();
-        $years        = range(2025, 2035);
+       $years = collect(range(2022, 2035))
+            ->merge(RegionalIndicatorData::distinct()->pluck('year'))
+            ->merge(ApbdExpenditure::distinct()->pluck('year'))
+            ->merge(ApbdAccountRecord::distinct()->pluck('year'))
+            ->merge(ProgramExpenditure::distinct()->pluck('year'))
+            ->unique()
+            ->sort()
+            ->values()
+            ->toArray();
 
         // 1. Query Filter Data Indikator
         $indicatorQuery = RegionalIndicatorData::with(['regency', 'indicator']);
@@ -165,7 +173,7 @@ class DataManagementController extends Controller
         $request->validate([
             'regency_id'          => 'required|exists:master_regencies,id',
             'program_id'          => 'required|exists:master_programs,id',
-            'year'                => 'required|integer|min:2025|max:2035',
+            'year'                => 'required|integer|min:2015|max:2050',
             'pegawai_expense'     => 'required|numeric|min:0',
             'barang_jasa_expense' => 'required|numeric|min:0',
             'modal_expense'       => 'required|numeric|min:0',

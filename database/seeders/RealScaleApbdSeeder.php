@@ -18,7 +18,7 @@ class RealScaleApbdSeeder extends Seeder
         $regencies = Regency::all();
         $sectors   = Sector::all();
         $accounts  = MasterApbdAccount::all();
-        $years     = range(2025, 2035);
+        $years = range(2022, 2035);
 
         // Pengali skala APBD per wilayah (agar tiap Kab/Kota & Provinsi punya postur realistis berbeda)
         $regencyScale = [

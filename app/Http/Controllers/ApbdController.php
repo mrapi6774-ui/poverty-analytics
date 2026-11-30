@@ -16,13 +16,18 @@ class ApbdController extends Controller
 {
     public function index(Request $request)
     {
-        // 1. Ambil Parameter Filter
+       // 1. Ambil Parameter Filter
         $selectedRegency = $request->input('regency_id', 3);
         $selectedYear    = $request->input('year', 2026);
-        $regencies      = Regency::whereIn('type', ['regency', 'province'])->get();
-        $regencies      = Regency::where('type', 'regency')->get();
-        $selectedRegObj = Regency::find($selectedRegency);
-        $years          = range(2025, 2035);
+        $regencies       = Regency::whereIn('type', ['regency', 'province'])->get();
+        $selectedRegObj  = Regency::find($selectedRegency);
+        $years           = collect(range(2022, 2035))
+            ->merge(ApbdExpenditure::distinct()->pluck('year'))
+            ->merge(ApbdAccountRecord::distinct()->pluck('year'))
+            ->unique()
+            ->sort()
+            ->values()
+            ->toArray();
 
         // 2. Data Tren Belanja APBD (2025–2035)
         $apbdTrend = ApbdExpenditure::where('regency_id', $selectedRegency)

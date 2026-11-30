@@ -12,6 +12,16 @@ use App\Models\ApbdAccountRecord;
 
 class DashboardController extends Controller
 {
+    private function getAvailableYears(): array
+    {
+        return collect(range(2022, 2035))
+            ->merge(RegionalIndicatorData::distinct()->pluck('year'))
+            ->merge(ApbdExpenditure::distinct()->pluck('year'))
+            ->unique()
+            ->sort()
+            ->values()
+            ->toArray();
+    }
     // 1. Halaman Trend Waktu (Time Series)
     public function timeSeries(Request $request)
 {
@@ -20,12 +30,12 @@ class DashboardController extends Controller
 
     $regencies  = Regency::where('type', 'regency')->get();
     $sectors    = Sector::with('indicators')->get();
-    $years      = range(2025, 2035);
+    $years = $this->getAvailableYears();
 
     // 1. Data Trend Waktu Kabupaten Terpilih
     $kabData = RegionalIndicatorData::where('regency_id', $selectedRegency)
         ->where('indicator_id', $selectedIndicator)
-        ->whereBetween('year', [2025, 2035])
+        ->whereBetween('year', [min($years), max($years)])
         ->orderBy('year', 'asc')
         ->pluck('value', 'year');
 
@@ -33,7 +43,7 @@ class DashboardController extends Controller
     $provReg = Regency::where('type', 'province')->first();
     $provData = RegionalIndicatorData::where('regency_id', $provReg ? $provReg->id : null)
         ->where('indicator_id', $selectedIndicator)
-        ->whereBetween('year', [2025, 2035])
+        ->whereBetween('year', [min($years), max($years)])
         ->orderBy('year', 'asc')
         ->pluck('value', 'year');
 
@@ -41,7 +51,7 @@ class DashboardController extends Controller
     $natReg = Regency::where('type', 'national')->first();
     $natData = RegionalIndicatorData::where('regency_id', $natReg ? $natReg->id : null)
         ->where('indicator_id', $selectedIndicator)
-        ->whereBetween('year', [2025, 2035])
+        ->whereBetween('year', [min($years), max($years)])
         ->orderBy('year', 'asc')
         ->pluck('value', 'year');
 
@@ -68,7 +78,7 @@ class DashboardController extends Controller
     $selectedYear      = $request->get('year', 2026);
 
     $sectors    = Sector::with('indicators')->get();
-    $years      = range(2025, 2035);
+    $years = $this->getAvailableYears();
 
     $indicatorObj = Indicator::find($selectedIndicator);
     $sortOrder    = ($indicatorObj && $indicatorObj->direction === 'positive') ? 'desc' : 'asc';
@@ -103,13 +113,13 @@ class DashboardController extends Controller
 
     $provTrend = RegionalIndicatorData::where('regency_id', $provReg ? $provReg->id : null)
         ->where('indicator_id', $selectedIndicator)
-        ->whereBetween('year', [2025, 2035])
+        ->whereBetween('year', [min($years), max($years)])
         ->orderBy('year', 'asc')
         ->pluck('value', 'year');
 
     $natTrend = RegionalIndicatorData::where('regency_id', $natReg ? $natReg->id : null)
         ->where('indicator_id', $selectedIndicator)
-        ->whereBetween('year', [2025, 2035])
+        ->whereBetween('year', [min($years), max($years)])
         ->orderBy('year', 'asc')
         ->pluck('value', 'year');
 
@@ -128,7 +138,7 @@ class DashboardController extends Controller
 
     $regencies = Regency::whereIn('type', ['regency', 'province'])->get();
     $sectors   = Sector::all();
-    $years     = range(2025, 2035);
+    $years = $this->getAvailableYears();
 
     $selectedRegObj = Regency::find($selectedRegency);
 
@@ -202,7 +212,7 @@ class DashboardController extends Controller
 
         $sectors    = Sector::with('indicators')->get();
         $indicators = Indicator::all();
-        $years      = range(2025, 2035);
+        $years = $this->getAvailableYears();
 
         $indXObj = Indicator::find($selectedIndX);
         $indYObj = Indicator::find($selectedIndY);
@@ -321,7 +331,7 @@ class DashboardController extends Controller
         $selectedYear    = $request->get('year', 2026);
 
         $regencies = Regency::whereIn('type', ['regency', 'province'])->get();
-        $years     = range(2025, 2035);
+        $years = $this->getAvailableYears();
         $selectedRegObj = Regency::find($selectedRegency);
 
         // 1. Data Indikator Utama Wilayah
