@@ -115,6 +115,11 @@
                     <li><span class="dropdown-item-text text-muted small">Role: Administrator</span></li>
                     <li><hr class="dropdown-divider"></li>
                     <li>
+                        <a class="dropdown-item fw-semibold" href="{{ route('admin.password.form') }}">
+                            <i class="bi bi-key me-2 text-primary"></i> Ubah Kata Sandi
+                        </a>
+                    </li>
+                    <li>
                         <form action="{{ route('logout') }}" method="POST">
                             @csrf
                             <button type="submit" class="dropdown-item text-danger fw-bold">

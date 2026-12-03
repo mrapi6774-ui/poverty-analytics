@@ -73,29 +73,36 @@ class ApbdController extends Controller
         $prevYear = $selectedYear - 1;
 
         foreach ($sectorComposition as $item) {
-            $prevExp = ApbdExpenditure::where('regency_id', $selectedRegency)
+            $prevExpRecord = ApbdExpenditure::where('regency_id', $selectedRegency)
                 ->where('sector_id', $item->sector_id)
                 ->where('year', $prevYear)
-                ->value('total_expense') ?? 0;
+                ->value('total_expense');
 
-            $deltaExp = $item->total_expense - $prevExp;
-
-            $p0Ind  = Indicator::where('code', 'P0')->first();
-            $currP0 = 0;
-            $prevP0 = 0;
+            $p0Ind     = Indicator::where('code', 'P0')->first();
+            $currP0    = null;
+            $prevP0    = null;
             if ($p0Ind) {
                 $currP0 = RegionalIndicatorData::where('regency_id', $selectedRegency)
                     ->where('indicator_id', $p0Ind->id)
                     ->where('year', $selectedYear)
-                    ->value('value') ?? 0;
+                    ->value('value');
                 $prevP0 = RegionalIndicatorData::where('regency_id', $selectedRegency)
                     ->where('indicator_id', $p0Ind->id)
                     ->where('year', $prevYear)
-                    ->value('value') ?? 0;
+                    ->value('value');
             }
-            $deltaP0 = $currP0 - $prevP0;
 
-            $status = ($deltaExp > 0 && $deltaP0 < 0) ? 'Sangat Efektif' : (($deltaP0 >= 0) ? 'Kurang Efektif' : 'Netral');
+            if ($prevExpRecord === null || $currP0 === null || $prevP0 === null) {
+                $deltaExp = 0;
+                $deltaP0  = 0;
+                $status   = 'Netral';
+            } else {
+                $deltaExp = $item->total_expense - $prevExpRecord;
+                $deltaP0  = $currP0 - $prevP0;
+                $status   = ($deltaExp > 0 && $deltaP0 < 0)
+                    ? 'Sangat Efektif'
+                    : (($deltaP0 >= 0) ? 'Kurang Efektif' : 'Netral');
+            }
 
             $effectivenessData[] = [
                 'sector_name' => $item->sector->name,

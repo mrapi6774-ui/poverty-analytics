@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use App\Models\AdminActivityLog;
 use App\Models\Regency;
 use App\Models\Indicator;
 use App\Models\Sector;
@@ -19,6 +21,7 @@ class DataManagementController extends Controller
     {
         $regencies     = Regency::all();
         $apbdRegencies = Regency::where('type', 'regency')->get();
+        $recentLogs = AdminActivityLog::latest()->take(15)->get();
 
         $indicators   = Indicator::all();
         $sectors      = Sector::all();
@@ -76,25 +79,54 @@ class DataManagementController extends Controller
             ->withQueryString();
 
         // 3. Query Data Rincian Program / Sub-Kegiatan (Belanja Langsung 5.2)
-        $programDataList = ProgramExpenditure::with(['regency', 'program.sector'])
-            ->whereHas('regency', fn($q) => $q->where('type', 'regency'))
-            ->orderBy('year', 'desc')
+        $programQuery = ProgramExpenditure::with(['regency', 'program.sector'])
+            ->whereHas('regency', fn($q) => $q->where('type', 'regency'));
+
+        if ($request->filled('search_program_regency')) {
+            $programQuery->where('regency_id', $request->search_program_regency);
+        }
+        if ($request->filled('search_program_sector')) {
+            $programQuery->whereHas('program', fn($q) => $q->where('sector_id', $request->search_program_sector));
+        }
+        if ($request->filled('search_program_year')) {
+            $programQuery->where('year', $request->search_program_year);
+        }
+        if ($request->filled('search_program_keyword')) {
+            $kw = trim($request->search_program_keyword);
+            $programQuery->whereHas('program', function ($q) use ($kw) {
+                $q->where('code', 'like', "%{$kw}%")
+                  ->orWhere('name', 'like', "%{$kw}%");
+            });
+        }
+
+        $programDataList = $programQuery->orderBy('year', 'desc')
             ->orderBy('regency_id', 'asc')
             ->paginate(10, ['*'], 'program_page')
             ->withQueryString();
 
-        // 4. Query Data Akun APBD (Pendapatan 4, Belanja Tidak Langsung 5.1, Pembiayaan 6)
-        $accountRecordList = ApbdAccountRecord::with(['regency', 'account'])
-            ->whereHas('regency', fn($q) => $q->where('type', 'regency'))
-            ->orderBy('year', 'desc')
+       // 4. Query Data Akun APBD (Pendapatan 4, Belanja Tidak Langsung 5.1, Pembiayaan 6)
+        $accountQuery = ApbdAccountRecord::with(['regency', 'account'])
+            ->whereHas('regency', fn($q) => $q->where('type', 'regency'));
+
+        if ($request->filled('search_account_regency')) {
+            $accountQuery->where('regency_id', $request->search_account_regency);
+        }
+        if ($request->filled('search_account_type')) {
+            $accountQuery->whereHas('account', fn($q) => $q->where('type', $request->search_account_type));
+        }
+        if ($request->filled('search_account_year')) {
+            $accountQuery->where('year', $request->search_account_year);
+        }
+
+        $accountRecordList = $accountQuery->orderBy('year', 'desc')
             ->orderBy('regency_id', 'asc')
             ->paginate(10, ['*'], 'account_page')
             ->withQueryString();
 
         return view('pages.data-management', compact(
-            'regencies', 'apbdRegencies', 'indicators', 'sectors', 'subPrograms', 'apbdAccounts', 'years',
-            'indicatorDataList', 'apbdDataList', 'programDataList', 'accountRecordList'
-        ));
+        'regencies', 'apbdRegencies', 'indicators', 'sectors', 'subPrograms', 'apbdAccounts', 'years',
+        'indicatorDataList', 'apbdDataList', 'programDataList', 'accountRecordList', 'recentLogs'
+));
     }
 
     // Simpan / Update Data Indikator
@@ -117,6 +149,7 @@ class DataManagementController extends Controller
                 'value' => $request->value,
             ]
         );
+        AdminActivityLog::record('TAMBAH_UBAH', 'Indikator Makro', "Simpan indikator ID {$request->indicator_id} wilayah ID {$request->regency_id} tahun {$request->year} (nilai: {$request->value})");
 
         return redirect()->route('data-management', ['active_tab' => 'indicator'])
             ->with('success_indicator', 'Data Indikator berhasil disimpan/diperbarui!');
@@ -127,6 +160,8 @@ class DataManagementController extends Controller
     {
         $data = RegionalIndicatorData::findOrFail($id);
         $data->delete();
+
+        AdminActivityLog::record('HAPUS', 'Indikator Makro', "Hapus data indikator ID {$data->indicator_id} wilayah ID {$data->regency_id} tahun {$data->year}");
 
         return redirect()->route('data-management', ['active_tab' => 'indicator'])
             ->with('success_indicator', 'Data Indikator berhasil dihapus!');
@@ -153,6 +188,7 @@ class DataManagementController extends Controller
             ]
         );
 
+        AdminActivityLog::record('TAMBAH_UBAH', 'Belanja Sektor APBD', "Simpan anggaran sektor ID {$request->sector_id} wilayah ID {$request->regency_id} tahun {$request->year}");
         return redirect()->route('data-management', ['active_tab' => 'apbd'])
             ->with('success_apbd', 'Data Anggaran APBD berhasil disimpan/diperbarui!');
     }
@@ -162,6 +198,7 @@ class DataManagementController extends Controller
     {
         $data = ApbdExpenditure::findOrFail($id);
         $data->delete();
+        AdminActivityLog::record('HAPUS', 'Belanja Sektor APBD', "Hapus anggaran sektor ID {$data->sector_id} wilayah ID {$data->regency_id} tahun {$data->year}");
 
         return redirect()->route('data-management', ['active_tab' => 'apbd'])
             ->with('success_apbd', 'Data APBD berhasil dihapus!');
@@ -214,6 +251,7 @@ class DataManagementController extends Controller
                 ]
             );
         }
+        AdminActivityLog::record('TAMBAH_UBAH', 'Rincian Program 5.2', "Simpan sub-kegiatan ID {$request->program_id} wilayah ID {$request->regency_id} tahun {$request->year} (Total: {$total})");
 
         return redirect()->route('data-management', ['active_tab' => 'program'])
             ->with('success_program', 'Rincian Anggaran Program berhasil disimpan & disinkronkan!');
@@ -243,6 +281,7 @@ class DataManagementController extends Controller
                     'total_expense'  => $sectorTotal,
                 ]);
         }
+        AdminActivityLog::record('HAPUS', 'Rincian Program 5.2', "Hapus sub-kegiatan ID {$data->program_id} wilayah ID {$regencyId} tahun {$year}");
 
         return redirect()->route('data-management', ['active_tab' => 'program'])
             ->with('success_program', 'Data Rincian Program berhasil dihapus!');
@@ -268,7 +307,7 @@ class DataManagementController extends Controller
                 'amount' => $request->amount,
             ]
         );
-
+        AdminActivityLog::record('TAMBAH_UBAH', 'Ringkasan APBD (4/5.1/6)', "Simpan akun ID {$request->account_id} wilayah ID {$request->regency_id} tahun {$request->year} (Nominal: {$request->amount})");
         return redirect()->route('data-management', ['active_tab' => 'account'])
             ->with('success_account', 'Data Akun Ringkasan APBD berhasil disimpan/diperbarui!');
     }
@@ -278,8 +317,78 @@ class DataManagementController extends Controller
     {
         $data = ApbdAccountRecord::findOrFail($id);
         $data->delete();
-
+        AdminActivityLog::record('HAPUS', 'Ringkasan APBD (4/5.1/6)', "Hapus akun ID {$data->account_id} wilayah ID {$data->regency_id} tahun {$data->year}");
         return redirect()->route('data-management', ['active_tab' => 'account'])
             ->with('success_account', 'Data Akun Ringkasan APBD berhasil dihapus!');
+    }
+
+    // Hapus Massal Data per Wilayah & Tahun (Reset Salah Impor)
+    public function bulkDestroy(Request $request)
+    {
+        $request->validate([
+            'regency_id' => 'required|exists:master_regencies,id',
+            'year'       => 'required|integer|min:2015|max:2050',
+            'target'     => 'required|in:indicator,apbd,program,account,all',
+        ]);
+
+        $regency = Regency::findOrFail($request->regency_id);
+        $year    = (int) $request->year;
+        $target  = $request->target;
+        $deletedCount = 0;
+
+        DB::transaction(function () use ($regency, $year, $target, &$deletedCount) {
+            if (in_array($target, ['indicator', 'all'])) {
+                $deletedCount += RegionalIndicatorData::where('regency_id', $regency->id)
+                    ->where('year', $year)
+                    ->delete();
+            }
+
+            if (in_array($target, ['program', 'all'])) {
+                $deletedCount += ProgramExpenditure::where('regency_id', $regency->id)
+                    ->where('year', $year)
+                    ->delete();
+
+                // Sinkronkan ulang total belanja langsung per urusan menjadi 0 jika program dihapus
+                if ($target === 'program') {
+                    ApbdExpenditure::where('regency_id', $regency->id)
+                        ->where('year', $year)
+                        ->update([
+                            'direct_expense' => 0,
+                            'total_expense'  => 0,
+                        ]);
+                }
+            }
+
+            if (in_array($target, ['apbd', 'all'])) {
+                $deletedCount += ApbdExpenditure::where('regency_id', $regency->id)
+                    ->where('year', $year)
+                    ->delete();
+            }
+
+            if (in_array($target, ['account', 'all'])) {
+                $deletedCount += ApbdAccountRecord::where('regency_id', $regency->id)
+                    ->where('year', $year)
+                    ->delete();
+            }
+        });
+
+        $targetLabels = [
+            'indicator' => 'Indikator Makro',
+            'apbd'      => 'Total APBD per Urusan',
+            'program'   => 'Rincian Program (5.2)',
+            'account'   => 'Ringkasan Akun APBD (4/5.1/6)',
+            'all'       => 'Seluruh Modul Data',
+        ];
+
+        $label = $targetLabels[$target] ?? $target;
+
+        AdminActivityLog::record(
+            'HAPUS_MASSAL',
+            $label,
+            "Hapus massal {$label} untuk {$regency->name} tahun {$year} ({$deletedCount} baris dihapus)"
+        );
+
+        return redirect()->route('data-management')
+            ->with('success_bulk', "Berhasil menghapus {$deletedCount} baris data ({$label}) untuk {$regency->name} tahun {$year}.");
     }
 }

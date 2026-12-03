@@ -33,34 +33,42 @@ class DashboardController extends Controller
     $years = $this->getAvailableYears();
 
     // 1. Data Trend Waktu Kabupaten Terpilih
-    $kabData = RegionalIndicatorData::where('regency_id', $selectedRegency)
+    $rawKab = RegionalIndicatorData::where('regency_id', $selectedRegency)
         ->where('indicator_id', $selectedIndicator)
         ->whereBetween('year', [min($years), max($years)])
-        ->orderBy('year', 'asc')
         ->pluck('value', 'year');
+    $kabData = collect($years)->mapWithKeys(fn($y) => [$y => $rawKab->get($y)]);
 
     // 2. Data Trend Waktu Provinsi
     $provReg = Regency::where('type', 'province')->first();
-    $provData = RegionalIndicatorData::where('regency_id', $provReg ? $provReg->id : null)
+    $rawProv = RegionalIndicatorData::where('regency_id', $provReg ? $provReg->id : null)
         ->where('indicator_id', $selectedIndicator)
         ->whereBetween('year', [min($years), max($years)])
-        ->orderBy('year', 'asc')
         ->pluck('value', 'year');
+    $provData = collect($years)->mapWithKeys(fn($y) => [$y => $rawProv->get($y)]);
 
     // 3. Data Trend Waktu Nasional
     $natReg = Regency::where('type', 'national')->first();
-    $natData = RegionalIndicatorData::where('regency_id', $natReg ? $natReg->id : null)
+    $rawNat = RegionalIndicatorData::where('regency_id', $natReg ? $natReg->id : null)
         ->where('indicator_id', $selectedIndicator)
         ->whereBetween('year', [min($years), max($years)])
-        ->orderBy('year', 'asc')
         ->pluck('value', 'year');
-
+    $natData = collect($years)->mapWithKeys(fn($y) => [$y => $rawNat->get($y)]);
+    
     // APBD Trend Waktu Kabupaten Terpilih
-    $apbdData = ApbdExpenditure::where('regency_id', $selectedRegency)
+    // 4. Data Trend Total Anggaran APBD (Dipetakan sesuai urutan $years)
+    $rawApbd = ApbdExpenditure::where('regency_id', $selectedRegency)
+        ->whereBetween('year', [min($years), max($years)])
         ->selectRaw('year, SUM(total_expense) as total_budget')
         ->groupBy('year')
-        ->orderBy('year', 'asc')
-        ->get();
+        ->pluck('total_budget', 'year');
+
+    $apbdData = collect($years)->map(function ($y) use ($rawApbd) {
+        return [
+            'year'         => $y,
+            'total_budget' => $rawApbd->has($y) ? (float) $rawApbd->get($y) : null,
+        ];
+    })->values();
 
     $indicatorObj  = Indicator::find($selectedIndicator);
     $selectedRegObj = Regency::find($selectedRegency);

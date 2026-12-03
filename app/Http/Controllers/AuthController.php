@@ -3,7 +3,10 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use App\Models\AdminActivityLog;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
+use App\Models\User;
 
 class AuthController extends Controller
 {
@@ -47,5 +50,37 @@ class AuthController extends Controller
         $request->session()->regenerateToken();
 
         return redirect()->route('login')->with('success_logout', 'Anda telah berhasil keluar dari panel admin.');
+    }
+
+    public function showChangePasswordForm()
+    {
+        return view('auth.change-password');
+    }
+
+    public function updatePassword(Request $request)
+    {
+        $request->validate([
+            'current_password' => 'required',
+            'password'         => 'required|string|min:8|confirmed',
+        ], [
+            'current_password.required' => 'Kata sandi saat ini wajib diisi.',
+            'password.required'         => 'Kata sandi baru wajib diisi.',
+            'password.min'              => 'Kata sandi baru minimal 8 karakter.',
+            'password.confirmed'        => 'Konfirmasi kata sandi baru tidak cocok.',
+        ]);
+
+        $user = User::findOrFail(Auth::id());
+
+        if (!Hash::check($request->current_password, $user->password)) {
+            return back()->withErrors([
+                'current_password' => 'Kata sandi saat ini yang Anda masukkan tidak sesuai.',
+            ]);
+        }
+
+        $user->password = Hash::make($request->password);
+        $user->save();
+        AdminActivityLog::record('UBAH_PASSWORD', 'Keamanan Akun', "Administrator {$user->email} memperbarui kata sandi akun");
+
+        return back()->with('success_password', 'Kata sandi administrator berhasil diperbarui!');
     }
 }

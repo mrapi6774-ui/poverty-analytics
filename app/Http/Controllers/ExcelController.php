@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use App\Models\AdminActivityLog;
 use App\Models\Regency;
 use App\Models\Indicator;
 use App\Models\RegionalIndicatorData;
@@ -209,136 +211,174 @@ class ExcelController extends Controller
     {
         $request->validate([
             'excel_file' => 'required|file|mimes:xlsx,xls|max:10240',
+        ], [
+            'excel_file.required' => 'Silakan pilih berkas Excel terlebih dahulu.',
+            'excel_file.mimes'    => 'Format berkas harus berupa Excel (.xlsx atau .xls).',
+            'excel_file.max'      => 'Ukuran berkas maksimal 10 MB.',
         ]);
 
-        $spreadsheet = IOFactory::load($request->file('excel_file')->getPathname());
+        try {
+            $spreadsheet = IOFactory::load($request->file('excel_file')->getPathname());
 
-        $countInd  = 0;
-        $countAcc  = 0;
-        $countProg = 0;
-        $affectedSectorPairs = [];
+            $hasValidSheet = $spreadsheet->getSheetByName('1_Indikator_Makro')
+                || $spreadsheet->getSheetByName('2_Ringkasan_APBD')
+                || $spreadsheet->getSheetByName('3_Program_Belanja_5_2');
 
-        // 1. PROSES SHEET 1_Indikator_Makro
-        if ($sheet = $spreadsheet->getSheetByName('1_Indikator_Makro')) {
-            $rows = $sheet->toArray(null, true, true, true);
-            $indicatorsByCode = Indicator::pluck('id', 'code');
-
-            foreach (array_slice($rows, 1) as $row) {
-                $regId = trim((string) ($row['A'] ?? ''));
-                $year  = trim((string) ($row['C'] ?? ''));
-                $code  = trim((string) ($row['D'] ?? ''));
-                $val   = $row['G'] ?? null;
-
-                if ($regId === '' || $year === '' || $code === '' || $val === null || $val === '') {
-                    continue;
-                }
-
-                $indId = $indicatorsByCode[$code] ?? null;
-                if ($indId && is_numeric($val)) {
-                    RegionalIndicatorData::updateOrCreate(
-                        ['regency_id' => (int) $regId, 'indicator_id' => $indId, 'year' => (int) $year],
-                        ['value' => (float) $val]
-                    );
-                    $countInd++;
-                }
+            if (!$hasValidSheet) {
+                return redirect()->route('data-management')
+                    ->with('error_excel', 'Format template tidak sesuai! Pastikan berkas memiliki sheet 1_Indikator_Makro, 2_Ringkasan_APBD, atau 3_Program_Belanja_5_2.');
             }
-        }
 
-        // 2. PROSES SHEET 2_Ringkasan_APBD
-        if ($sheet = $spreadsheet->getSheetByName('2_Ringkasan_APBD')) {
-            $rows = $sheet->toArray(null, true, true, true);
-            $accounts = MasterApbdAccount::all();
+            $validRegencyIds = Regency::pluck('id')->flip();
+            $countInd  = 0;
+            $countAcc  = 0;
+            $countProg = 0;
+            $affectedSectorPairs = [];
 
-            foreach (array_slice($rows, 1) as $row) {
-                $regId  = trim((string) ($row['A'] ?? ''));
-                $year   = trim((string) ($row['C'] ?? ''));
-                $code   = trim((string) ($row['E'] ?? ''));
-                $name   = trim((string) ($row['F'] ?? ''));
-                $amount = $row['G'] ?? null;
+            DB::transaction(function () use (
+                $spreadsheet,
+                $validRegencyIds,
+                &$countInd,
+                &$countAcc,
+                &$countProg,
+                &$affectedSectorPairs
+            ) {
+                // 1. PROSES SHEET 1_Indikator_Makro
+                if ($sheet = $spreadsheet->getSheetByName('1_Indikator_Makro')) {
+                    $rows = $sheet->toArray(null, true, true, true);
+                    $indicatorsByCode = Indicator::pluck('id', 'code');
 
-                if ($regId === '' || $year === '' || $code === '' || $amount === null || $amount === '') {
-                    continue;
+                    foreach (array_slice($rows, 1) as $row) {
+                        $regId = (int) trim((string) ($row['A'] ?? '0'));
+                        $year  = (int) trim((string) ($row['C'] ?? '0'));
+                        $code  = trim((string) ($row['D'] ?? ''));
+                        $val   = $row['G'] ?? null;
+
+                        if (!$validRegencyIds->has($regId) || $year < 2015 || $year > 2050 || $code === '' || $val === null || $val === '') {
+                            continue;
+                        }
+
+                        $indId = $indicatorsByCode[$code] ?? null;
+                        if ($indId && is_numeric($val)) {
+                            RegionalIndicatorData::updateOrCreate(
+                                ['regency_id' => $regId, 'indicator_id' => $indId, 'year' => $year],
+                                ['value' => (float) $val]
+                            );
+                            $countInd++;
+                        }
+                    }
                 }
 
-                $account = $accounts->first(fn($a) => $a->code === $code && $a->name === $name)
-                    ?? $accounts->firstWhere('code', $code);
+                // 2. PROSES SHEET 2_Ringkasan_APBD
+                if ($sheet = $spreadsheet->getSheetByName('2_Ringkasan_APBD')) {
+                    $rows = $sheet->toArray(null, true, true, true);
+                    $accounts = MasterApbdAccount::all();
 
-                if ($account && is_numeric($amount)) {
-                    ApbdAccountRecord::updateOrCreate(
-                        ['regency_id' => (int) $regId, 'account_id' => $account->id, 'year' => (int) $year],
-                        ['amount' => (float) $amount]
-                    );
-                    $countAcc++;
-                }
-            }
-        }
+                    foreach (array_slice($rows, 1) as $row) {
+                        $regId  = (int) trim((string) ($row['A'] ?? '0'));
+                        $year   = (int) trim((string) ($row['C'] ?? '0'));
+                        $code   = trim((string) ($row['E'] ?? ''));
+                        $name   = trim((string) ($row['F'] ?? ''));
+                        $amount = $row['G'] ?? null;
 
-        // 3. PROSES SHEET 3_Program_Belanja_5_2
-        if ($sheet = $spreadsheet->getSheetByName('3_Program_Belanja_5_2')) {
-            $rows = $sheet->toArray(null, true, true, true);
-            $programsByCode = MasterProgram::where('level', 2)->get()->keyBy('code');
+                        if (!$validRegencyIds->has($regId) || $year < 2015 || $year > 2050 || $code === '' || $amount === null || $amount === '') {
+                            continue;
+                        }
 
-            foreach (array_slice($rows, 1) as $row) {
-                $regId   = trim((string) ($row['A'] ?? ''));
-                $year    = trim((string) ($row['C'] ?? ''));
-                $code    = trim((string) ($row['E'] ?? ''));
-                $pegawai = $row['G'] ?? null;
-                $barjas  = $row['H'] ?? null;
-                $modal   = $row['I'] ?? null;
+                        $account = $accounts->first(fn($a) => $a->code === $code && $a->name === $name)
+                            ?? $accounts->firstWhere('code', $code);
 
-                // Lewati jika ketiga kolom belanja kosong semua
-                if ($regId === '' || $year === '' || $code === '' || (($pegawai === null || $pegawai === '') && ($barjas === null || $barjas === '') && ($modal === null || $modal === ''))) {
-                    continue;
+                        if ($account && is_numeric($amount)) {
+                            ApbdAccountRecord::updateOrCreate(
+                                ['regency_id' => $regId, 'account_id' => $account->id, 'year' => $year],
+                                ['amount' => (float) $amount]
+                            );
+                            $countAcc++;
+                        }
+                    }
                 }
 
-                $program = $programsByCode->get($code);
-                if ($program) {
-                    $pVal = is_numeric($pegawai) ? (float) $pegawai : 0;
-                    $bVal = is_numeric($barjas) ? (float) $barjas : 0;
-                    $mVal = is_numeric($modal) ? (float) $modal : 0;
-                    $tot  = $pVal + $bVal + $mVal;
+                // 3. PROSES SHEET 3_Program_Belanja_5_2
+                if ($sheet = $spreadsheet->getSheetByName('3_Program_Belanja_5_2')) {
+                    $rows = $sheet->toArray(null, true, true, true);
+                    $programsByCode = MasterProgram::where('level', 2)->get()->keyBy('code');
 
-                    ProgramExpenditure::updateOrCreate(
-                        ['regency_id' => (int) $regId, 'program_id' => $program->id, 'year' => (int) $year],
+                    foreach (array_slice($rows, 1) as $row) {
+                        $regId   = (int) trim((string) ($row['A'] ?? '0'));
+                        $year    = (int) trim((string) ($row['C'] ?? '0'));
+                        $code    = trim((string) ($row['E'] ?? ''));
+                        $pegawai = $row['G'] ?? null;
+                        $barjas  = $row['H'] ?? null;
+                        $modal   = $row['I'] ?? null;
+
+                        if (
+                            !$validRegencyIds->has($regId) || $year < 2015 || $year > 2050 || $code === '' ||
+                            (($pegawai === null || $pegawai === '') && ($barjas === null || $barjas === '') && ($modal === null || $modal === ''))
+                        ) {
+                            continue;
+                        }
+
+                        $program = $programsByCode->get($code);
+                        if ($program) {
+                            $pVal = is_numeric($pegawai) ? (float) $pegawai : 0;
+                            $bVal = is_numeric($barjas) ? (float) $barjas : 0;
+                            $mVal = is_numeric($modal) ? (float) $modal : 0;
+                            $tot  = $pVal + $bVal + $mVal;
+
+                            ProgramExpenditure::updateOrCreate(
+                                ['regency_id' => $regId, 'program_id' => $program->id, 'year' => $year],
+                                [
+                                    'pegawai_expense'     => $pVal,
+                                    'barang_jasa_expense' => $bVal,
+                                    'modal_expense'       => $mVal,
+                                    'total_expense'       => $tot,
+                                ]
+                            );
+
+                            $affectedSectorPairs["{$regId}_{$program->sector_id}_{$year}"] = [
+                                'regency_id' => $regId,
+                                'sector_id'  => (int) $program->sector_id,
+                                'year'       => $year,
+                            ];
+                            $countProg++;
+                        }
+                    }
+                }
+
+                // Sinkronisasi ulang total belanja langsung per urusan
+                foreach ($affectedSectorPairs as $pair) {
+                    $sectorTotal = ProgramExpenditure::where('regency_id', $pair['regency_id'])
+                        ->where('year', $pair['year'])
+                        ->whereHas('program', fn($q) => $q->where('sector_id', $pair['sector_id']))
+                        ->sum('total_expense');
+
+                    ApbdExpenditure::updateOrCreate(
                         [
-                            'pegawai_expense'     => $pVal,
-                            'barang_jasa_expense' => $bVal,
-                            'modal_expense'       => $mVal,
-                            'total_expense'       => $tot,
+                            'regency_id' => $pair['regency_id'],
+                            'sector_id'  => $pair['sector_id'],
+                            'year'       => $pair['year'],
+                        ],
+                        [
+                            'direct_expense' => $sectorTotal,
+                            'total_expense'  => $sectorTotal,
                         ]
                     );
-
-                    $affectedSectorPairs["{$regId}_{$program->sector_id}_{$year}"] = [
-                        'regency_id' => (int) $regId,
-                        'sector_id'  => (int) $program->sector_id,
-                        'year'       => (int) $year,
-                    ];
-                    $countProg++;
                 }
+            });
+
+            if (($countInd + $countAcc + $countProg) === 0) {
+                return redirect()->route('data-management')
+                    ->with('error_excel', 'Berkas terbaca, namun tidak ada baris angka valid yang diproses. Pastikan kolom nilai/nominal sudah terisi angka dan ID Wilayah sesuai sheet Panduan.');
             }
+
+            $fileName = $request->file('excel_file')->getClientOriginalName();
+            AdminActivityLog::record('IMPOR_EXCEL', 'Impor Massal Excel', "Impor berkas '{$fileName}' ({$countInd} Indikator, {$countAcc} Akun APBD, {$countProg} Sub-Kegiatan)");
+            
+            return redirect()->route('data-management')
+                ->with('success_excel', "Impor Excel selesai! Berhasil memproses {$countInd} Indikator, {$countAcc} Akun Ringkasan APBD, dan {$countProg} Sub-Kegiatan Program (5.2).");
+        } catch (\Throwable $e) {
+            return redirect()->route('data-management')
+                ->with('error_excel', 'Gagal memproses berkas Excel: pastikan file tidak rusak atau sedang dikunci kata sandi.');
         }
-
-        // Sinkronisasi ulang total belanja langsung per urusan untuk setiap kombinasi wilayah-urusan-tahun yang diimpor
-        foreach ($affectedSectorPairs as $pair) {
-            $sectorTotal = ProgramExpenditure::where('regency_id', $pair['regency_id'])
-                ->where('year', $pair['year'])
-                ->whereHas('program', fn($q) => $q->where('sector_id', $pair['sector_id']))
-                ->sum('total_expense');
-
-            ApbdExpenditure::updateOrCreate(
-                [
-                    'regency_id' => $pair['regency_id'],
-                    'sector_id'  => $pair['sector_id'],
-                    'year'       => $pair['year'],
-                ],
-                [
-                    'direct_expense' => $sectorTotal,
-                    'total_expense'  => $sectorTotal,
-                ]
-            );
-        }
-
-        return redirect()->route('data-management')
-            ->with('success_excel', "Impor Excel selesai! Berhasil memproses {$countInd} Indikator, {$countAcc} Akun Ringkasan APBD, dan {$countProg} Sub-Kegiatan Program (5.2).");
     }
 }

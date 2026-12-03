@@ -77,5 +77,13 @@ Route::prefix('admin')->group(function () {
 
         Route::post('/master-data/account', [MasterDataController::class, 'storeAccount'])->name('master-data.store-account');
         Route::delete('/master-data/account/{id}', [MasterDataController::class, 'destroyAccount'])->name('master-data.destroy-account');
+
+        // Hapus Massal Data per Wilayah & Tahun
+        Route::delete('/data-management/bulk-delete', [DataManagementController::class, 'bulkDestroy'])
+            ->name('data-management.bulk-destroy');
+
+        // Ubah Kata Sandi Admin
+        Route::get('/change-password', [AuthController::class, 'showChangePasswordForm'])->name('admin.password.form');
+        Route::post('/change-password', [AuthController::class, 'updatePassword'])->name('admin.password.update');
     });
 });

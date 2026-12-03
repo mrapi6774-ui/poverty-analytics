@@ -84,7 +84,7 @@
     <div class="col-12">
         <div class="card shadow-sm border-0">
             <div class="card-header bg-white fw-bold py-3">
-                📈 Kurva Tren & Perbandingan: Provinsi vs Nasional (2025–2035)
+                📈 Kurva Tren & Perbandingan: Provinsi vs Nasional 
             </div>
             <div class="card-body">
                 <div style="height: 350px;">
