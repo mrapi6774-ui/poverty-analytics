@@ -15,13 +15,14 @@ use App\Models\ProgramExpenditure;
 use App\Models\MasterApbdAccount;
 use App\Models\ApbdAccountRecord;
 
+
 class DataManagementController extends Controller
 {
     public function index(Request $request)
     {
         $regencies     = Regency::all();
         $apbdRegencies = Regency::where('type', 'regency')->get();
-        $recentLogs = AdminActivityLog::latest()->take(15)->get();
+        $recentLogs = AdminActivityLog::latest()->take(50)->get();
 
         $indicators   = Indicator::all();
         $sectors      = Sector::all();
@@ -391,4 +392,23 @@ class DataManagementController extends Controller
         return redirect()->route('data-management')
             ->with('success_bulk', "Berhasil menghapus {$deletedCount} baris data ({$label}) untuk {$regency->name} tahun {$year}.");
     }
+
+    // Bersihkan Seluruh Riwayat Log Aktivitas Admin
+    public function clearLogs()
+    {
+        $count = AdminActivityLog::count();
+        AdminActivityLog::truncate();
+
+        AdminActivityLog::record(
+            'HAPUS_MASSAL',
+            'Log Aktivitas',
+            "Membersihkan seluruh riwayat log aktivitas ({$count} baris dihapus)"
+        );
+
+        return redirect()->route('data-management')
+            ->with('success_log', "Riwayat log aktivitas berhasil dibersihkan ({$count} baris dihapus).");
+    }
+
+
+
 }

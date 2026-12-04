@@ -81,6 +81,10 @@ Route::prefix('admin')->group(function () {
         // Hapus Massal Data per Wilayah & Tahun
         Route::delete('/data-management/bulk-delete', [DataManagementController::class, 'bulkDestroy'])
             ->name('data-management.bulk-destroy');
+        
+        // Bersihkan Log Aktivitas Admin
+        Route::delete('/data-management/logs/clear', [DataManagementController::class, 'clearLogs'])
+            ->name('data-management.clear-logs');
 
         // Ubah Kata Sandi Admin
         Route::get('/change-password', [AuthController::class, 'showChangePasswordForm'])->name('admin.password.form');

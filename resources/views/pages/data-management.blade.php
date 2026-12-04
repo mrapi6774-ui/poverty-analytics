@@ -473,7 +473,7 @@
                                 </select>
                             </div>
                             <div class="mb-3">
-                                <label class="form-label fw-semibold">Total Alokasi Anggaran (Juta Rp):</label>
+                                <label class="form-label fw-semibold">Total Alokasi Anggaran :</label>
                                 <input type="number" step="0.01" name="total_expense" class="form-control" placeholder="Contoh: 150000" required>
                             </div>
                             <button type="submit" class="btn btn-success w-100 fw-bold">Simpan Data APBD</button>
@@ -535,7 +535,7 @@
                                         <th>Tahun</th>
                                         <th>Wilayah</th>
                                         <th>Urusan Belanja</th>
-                                        <th class="text-end">Total Anggaran</th>
+                                        <th class="text-end text-nowrap">Total Anggaran (Rp)</th>
                                         <th class="text-center">Aksi</th>
                                     </tr>
                                 </thead>
@@ -545,7 +545,7 @@
                                             <td class="fw-bold">{{ $row->year }}</td>
                                             <td>{{ $row->regency->name }}</td>
                                             <td>{{ $urusanLabels[$row->sector->name] ?? $row->sector->name }}</td>
-                                            <td class="text-end fw-bold text-success">Rp {{ number_format($row->total_expense, 0, ',', '.') }} Jt</td>
+                                            <td class="text-end fw-bold text-success text-nowrap">Rp {{ number_format($row->total_expense, 0, ',', '.') }}</td>
                                             <td class="text-center">
                                                 <form action="{{ route('data-management.destroy-apbd', $row->id) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus data anggaran ini?')">
                                                     @csrf
@@ -795,20 +795,41 @@
 {{-- RIWAYAT AKTIVITAS ADMIN (AUDIT TRAIL) --}}
 <div class="card shadow-sm border-0 mt-4">
     <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
-        <span class="fw-bold text-dark">
-            <i class="bi bi-clock-history text-primary me-2"></i>Log Aktivitas Administrator (15 Terakhir)
-        </span>
-        <span class="badge bg-light text-secondary border">Audit Trail Sistem</span>
+        <div>
+            <span class="fw-bold text-dark">
+                <i class="bi bi-clock-history text-primary me-2"></i>Log Aktivitas Administrator
+            </span>
+            <span class="badge bg-light text-secondary border ms-2">{{ count($recentLogs ?? []) }} Aktivitas</span>
+        </div>
+
+        @if(count($recentLogs ?? []) > 0)
+            <form action="{{ route('data-management.clear-logs') }}" method="POST"
+                  onsubmit="return confirm('Bersihkan seluruh riwayat log aktivitas administrator?')">
+                @csrf
+                @method('DELETE')
+                <button type="submit" class="btn btn-sm btn-outline-danger fw-semibold">
+                    <i class="bi bi-trash3 me-1"></i> Bersihkan Log
+                </button>
+            </form>
+        @endif
     </div>
+
+    @if(session('success_log'))
+        <div class="alert alert-success alert-dismissible fade show m-3 mb-0 py-2 small" role="alert">
+            <i class="bi bi-check-circle-fill me-1"></i> {{ session('success_log') }}
+            <button type="button" class="btn-close py-2" data-bs-dismiss="alert"></button>
+        </div>
+    @endif
+
     <div class="card-body p-0">
-        <div class="table-responsive">
+        <div class="table-responsive" style="max-height: 280px; overflow-y: auto;">
             <table class="table table-hover align-middle mb-0 small">
-                <thead class="table-light">
+                <thead class="table-light sticky-top" style="z-index: 1;">
                     <tr>
-                        <th class="ps-3">Waktu</th>
-                        <th>Admin</th>
-                        <th>Aksi</th>
-                        <th>Modul</th>
+                        <th class="ps-3 text-nowrap">Waktu</th>
+                        <th class="text-nowrap">Admin</th>
+                        <th class="text-nowrap">Aksi</th>
+                        <th class="text-nowrap">Modul</th>
                         <th>Keterangan Aktivitas</th>
                     </tr>
                 </thead>
@@ -826,9 +847,9 @@
                         @endphp
                         <tr>
                             <td class="ps-3 text-muted text-nowrap">{{ $log->created_at->format('d M Y, H:i') }}</td>
-                            <td class="fw-semibold">{{ $log->user_name }}</td>
-                            <td><span class="badge {{ $badgeClass }}">{{ $log->action }}</span></td>
-                            <td class="fw-semibold text-dark">{{ $log->module }}</td>
+                            <td class="fw-semibold text-nowrap">{{ $log->user_name }}</td>
+                            <td class="text-nowrap"><span class="badge {{ $badgeClass }}">{{ $log->action }}</span></td>
+                            <td class="fw-semibold text-dark text-nowrap">{{ $log->module }}</td>
                             <td>{{ $log->description }}</td>
                         </tr>
                     @empty
