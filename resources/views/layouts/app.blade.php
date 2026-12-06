@@ -42,6 +42,11 @@
                     <i class="bi bi-folder2-open"></i> Kelola Data Master
                 </a>
             </li>
+            <li class="nav-item">
+                <a class="nav-link {{ request()->routeIs('admin.logs') ? 'active' : '' }}" href="{{ route('admin.logs') }}">
+                    <i class="bi bi-clock-history"></i> Log Aktivitas
+                </a>
+            </li>
         </ul>
 
         <div class="px-3 mt-4 mb-2 text-uppercase fw-bold" style="font-size: 0.7rem; letter-spacing: 0.06em; color: #64748b;">

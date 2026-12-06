@@ -15,14 +15,14 @@ use App\Models\ProgramExpenditure;
 use App\Models\MasterApbdAccount;
 use App\Models\ApbdAccountRecord;
 
-
 class DataManagementController extends Controller
 {
+    private const YEAR_RULE = 'required|integer|min:2015|max:2050';
+
     public function index(Request $request)
     {
         $regencies     = Regency::all();
         $apbdRegencies = Regency::where('type', 'regency')->get();
-        $recentLogs = AdminActivityLog::latest()->take(50)->get();
 
         $indicators   = Indicator::all();
         $sectors      = Sector::all();
@@ -32,7 +32,7 @@ class DataManagementController extends Controller
             ->orderBy('code')
             ->get();
         $apbdAccounts = MasterApbdAccount::orderBy('id')->get();
-       $years = collect(range(2022, 2035))
+        $years = collect(range(2022, 2035))
             ->merge(RegionalIndicatorData::distinct()->pluck('year'))
             ->merge(ApbdExpenditure::distinct()->pluck('year'))
             ->merge(ApbdAccountRecord::distinct()->pluck('year'))
@@ -105,7 +105,7 @@ class DataManagementController extends Controller
             ->paginate(10, ['*'], 'program_page')
             ->withQueryString();
 
-       // 4. Query Data Akun APBD (Pendapatan 4, Belanja Tidak Langsung 5.1, Pembiayaan 6)
+        // 4. Query Data Akun APBD (Pendapatan 4, Belanja Tidak Langsung 5.1, Pembiayaan 6)
         $accountQuery = ApbdAccountRecord::with(['regency', 'account'])
             ->whereHas('regency', fn($q) => $q->where('type', 'regency'));
 
@@ -125,9 +125,9 @@ class DataManagementController extends Controller
             ->withQueryString();
 
         return view('pages.data-management', compact(
-        'regencies', 'apbdRegencies', 'indicators', 'sectors', 'subPrograms', 'apbdAccounts', 'years',
-        'indicatorDataList', 'apbdDataList', 'programDataList', 'accountRecordList', 'recentLogs'
-));
+            'regencies', 'apbdRegencies', 'indicators', 'sectors', 'subPrograms', 'apbdAccounts', 'years',
+            'indicatorDataList', 'apbdDataList', 'programDataList', 'accountRecordList'
+        ));
     }
 
     // Simpan / Update Data Indikator
@@ -136,7 +136,7 @@ class DataManagementController extends Controller
         $request->validate([
             'regency_id'   => 'required|exists:master_regencies,id',
             'indicator_id' => 'required|exists:master_indicators,id',
-            'year'         => 'required|integer|min:2025|max:2035',
+            'year'         => self::YEAR_RULE,
             'value'        => 'required|numeric',
         ]);
 
@@ -174,7 +174,7 @@ class DataManagementController extends Controller
         $request->validate([
             'regency_id'    => 'required|exists:master_regencies,id',
             'sector_id'     => 'required|exists:master_sectors,id',
-            'year'          => 'required|integer|min:2025|max:2035',
+            'year'          => self::YEAR_RULE,
             'total_expense' => 'required|numeric|min:0',
         ]);
 
@@ -190,6 +190,7 @@ class DataManagementController extends Controller
         );
 
         AdminActivityLog::record('TAMBAH_UBAH', 'Belanja Sektor APBD', "Simpan anggaran sektor ID {$request->sector_id} wilayah ID {$request->regency_id} tahun {$request->year}");
+
         return redirect()->route('data-management', ['active_tab' => 'apbd'])
             ->with('success_apbd', 'Data Anggaran APBD berhasil disimpan/diperbarui!');
     }
@@ -211,7 +212,7 @@ class DataManagementController extends Controller
         $request->validate([
             'regency_id'          => 'required|exists:master_regencies,id',
             'program_id'          => 'required|exists:master_programs,id',
-            'year'                => 'required|integer|min:2015|max:2050',
+            'year'                => self::YEAR_RULE,
             'pegawai_expense'     => 'required|numeric|min:0',
             'barang_jasa_expense' => 'required|numeric|min:0',
             'modal_expense'       => 'required|numeric|min:0',
@@ -294,7 +295,7 @@ class DataManagementController extends Controller
         $request->validate([
             'regency_id' => 'required|exists:master_regencies,id',
             'account_id' => 'required|exists:master_apbd_accounts,id',
-            'year'       => 'required|integer|min:2025|max:2035',
+            'year'       => self::YEAR_RULE,
             'amount'     => 'required|numeric|min:0',
         ]);
 
@@ -309,6 +310,7 @@ class DataManagementController extends Controller
             ]
         );
         AdminActivityLog::record('TAMBAH_UBAH', 'Ringkasan APBD (4/5.1/6)', "Simpan akun ID {$request->account_id} wilayah ID {$request->regency_id} tahun {$request->year} (Nominal: {$request->amount})");
+
         return redirect()->route('data-management', ['active_tab' => 'account'])
             ->with('success_account', 'Data Akun Ringkasan APBD berhasil disimpan/diperbarui!');
     }
@@ -319,6 +321,7 @@ class DataManagementController extends Controller
         $data = ApbdAccountRecord::findOrFail($id);
         $data->delete();
         AdminActivityLog::record('HAPUS', 'Ringkasan APBD (4/5.1/6)', "Hapus akun ID {$data->account_id} wilayah ID {$data->regency_id} tahun {$data->year}");
+
         return redirect()->route('data-management', ['active_tab' => 'account'])
             ->with('success_account', 'Data Akun Ringkasan APBD berhasil dihapus!');
     }
@@ -328,7 +331,7 @@ class DataManagementController extends Controller
     {
         $request->validate([
             'regency_id' => 'required|exists:master_regencies,id',
-            'year'       => 'required|integer|min:2015|max:2050',
+            'year'       => self::YEAR_RULE,
             'target'     => 'required|in:indicator,apbd,program,account,all',
         ]);
 
@@ -345,12 +348,13 @@ class DataManagementController extends Controller
             }
 
             if (in_array($target, ['program', 'all'])) {
-                $deletedCount += ProgramExpenditure::where('regency_id', $regency->id)
+                $deletedProgramRows = ProgramExpenditure::where('regency_id', $regency->id)
                     ->where('year', $year)
                     ->delete();
+                $deletedCount += $deletedProgramRows;
 
-                // Sinkronkan ulang total belanja langsung per urusan menjadi 0 jika program dihapus
-                if ($target === 'program') {
+                // Reset agregat belanja langsung per urusan jika rincian program dihapus terpisah
+                if ($target === 'program' && $deletedProgramRows > 0) {
                     ApbdExpenditure::where('regency_id', $regency->id)
                         ->where('year', $year)
                         ->update([
@@ -405,10 +409,7 @@ class DataManagementController extends Controller
             "Membersihkan seluruh riwayat log aktivitas ({$count} baris dihapus)"
         );
 
-        return redirect()->route('data-management')
+        return redirect()->route('admin.logs')
             ->with('success_log', "Riwayat log aktivitas berhasil dibersihkan ({$count} baris dihapus).");
     }
-
-
-
 }

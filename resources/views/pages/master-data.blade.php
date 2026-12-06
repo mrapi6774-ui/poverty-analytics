@@ -16,6 +16,13 @@
     </div>
 @endif
 
+@if(session('error_master'))
+    <div class="alert alert-danger alert-dismissible fade show mb-4 shadow-sm" role="alert">
+        <i class="bi bi-exclamation-triangle-fill me-2"></i> {{ session('error_master') }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+@endif
+
 @if($errors->any())
     <div class="alert alert-danger alert-dismissible fade show mb-4 shadow-sm" role="alert">
         <ul class="mb-0">
@@ -90,7 +97,7 @@
                         <table class="table table-hover align-middle mb-0">
                             <thead class="table-light">
                                 <tr>
-                                    <th>ID</th>
+                                    <th>No</th>
                                     <th>Nama Wilayah</th>
                                     <th>Tingkat</th>
                                     <th class="text-center">Aksi</th>
@@ -99,7 +106,7 @@
                             <tbody>
                                 @foreach($regencies as $reg)
                                     <tr>
-                                        <td class="fw-bold">{{ $reg->id }}</td>
+                                        <td class="fw-bold">{{ $loop->iteration }}</td>
                                         <td>{{ $reg->name }}</td>
                                         <td><span class="badge bg-secondary">{{ strtoupper($reg->type) }}</span></td>
                                         <td class="text-center">
@@ -215,7 +222,7 @@
                         <table class="table table-hover align-middle mb-0">
                             <thead class="table-light">
                                 <tr>
-                                    <th>ID</th>
+                                    <th>No</th>
                                     <th>Nama Sektor</th>
                                     <th class="text-center">Aksi</th>
                                 </tr>
@@ -223,7 +230,7 @@
                             <tbody>
                                 @foreach($sectors as $sec)
                                     <tr>
-                                        <td class="fw-bold">{{ $sec->id }}</td>
+                                        <td class="fw-bold">{{ $loop->iteration }}</td>
                                         <td>{{ $sec->name }}</td>
                                         <td class="text-center">
                                             <form action="{{ route('master-data.destroy-sector', $sec->id) }}" method="POST" onsubmit="return confirm('Hapus sektor ini?')">

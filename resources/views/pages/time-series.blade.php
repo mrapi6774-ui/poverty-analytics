@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('title', 'Trend Waktu Indikator & APBD')
-@section('page-title', '📈 Analisis Trend Waktu (2025–2035)')
+@section('page-title', '📈 Analisis Trend Waktu ')
 
 @section('content')
 <div class="card shadow-sm mb-4 border-0">

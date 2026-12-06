@@ -264,7 +264,7 @@
         <div class="col-lg-7">
             <div class="card shadow-sm border-0 h-100">
                 <div class="card-header bg-white fw-bold py-3">
-                    📈 Tren Total Belanja Langsung APBD — {{ $selectedRegObj->name ?? '-' }} (2025–2035)
+                    Tren Total Belanja Langsung APBD — {{ $selectedRegObj->name ?? 'Daerah' }} ({{ min($years) }}–{{ max($years) }})
                 </div>
                 <div class="card-body">
                     <div style="height: 340px;">

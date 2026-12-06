@@ -9,12 +9,15 @@ use App\Models\Indicator;
 use App\Models\Sector;
 use App\Models\MasterProgram;
 use App\Models\MasterApbdAccount;
+use App\Models\AdminActivityLog;
 
 class MasterDataController extends Controller
 {
     public function index()
     {
-        $regencies   = Regency::orderBy('id')->get();
+        $regencies   = Regency::orderByRaw("FIELD(type, 'national', 'province', 'regency')")
+        ->orderBy('name')
+        ->get();
         $indicators  = Indicator::with('sector')->orderBy('id')->get();
         $sectors     = Sector::orderBy('id')->get();
         $programs    = MasterProgram::with(['sector', 'parent'])
@@ -54,13 +57,33 @@ class MasterDataController extends Controller
 
         Regency::create($payload);
 
+        AdminActivityLog::record(
+            'TAMBAH_UBAH',
+            'Master Wilayah',
+            "Simpan wilayah {$request->name} ({$request->type})"
+        );
+
         return redirect()->route('master-data', ['active_tab' => 'regency'])
             ->with('success_master', 'Master Wilayah berhasil ditambahkan!');
     }
 
     public function destroyRegency($id)
     {
-        Regency::findOrFail($id)->delete();
+        $regency = Regency::findOrFail($id);
+        $name    = $regency->name;
+
+        try {
+            $regency->delete();
+        } catch (\Throwable $e) {
+            return redirect()->route('master-data', ['active_tab' => 'regency'])
+                ->with('error_master', "Wilayah {$name} tidak dapat dihapus karena masih digunakan data lain.");
+        }
+
+        AdminActivityLog::record(
+            'HAPUS',
+            'Master Wilayah',
+            "Hapus wilayah {$name} (ID {$id})"
+        );
 
         return redirect()->route('master-data', ['active_tab' => 'regency'])
             ->with('success_master', 'Master Wilayah berhasil dihapus!');
@@ -88,13 +111,33 @@ class MasterDataController extends Controller
 
         Indicator::updateOrCreate(['code' => $request->code], $payload);
 
+        AdminActivityLog::record(
+            'TAMBAH_UBAH',
+            'Master Indikator',
+            "Simpan indikator {$request->code} - {$request->name}"
+        );
+
         return redirect()->route('master-data', ['active_tab' => 'indicator'])
             ->with('success_master', 'Master Indikator berhasil disimpan!');
     }
 
     public function destroyIndicator($id)
     {
-        Indicator::findOrFail($id)->delete();
+        $indicator = Indicator::findOrFail($id);
+        $label     = "{$indicator->code} - {$indicator->name}";
+
+        try {
+            $indicator->delete();
+        } catch (\Throwable $e) {
+            return redirect()->route('master-data', ['active_tab' => 'indicator'])
+                ->with('error_master', "Indikator {$label} tidak dapat dihapus karena masih digunakan data lain.");
+        }
+
+        AdminActivityLog::record(
+            'HAPUS',
+            'Master Indikator',
+            "Hapus indikator {$label} (ID {$id})"
+        );
 
         return redirect()->route('master-data', ['active_tab' => 'indicator'])
             ->with('success_master', 'Master Indikator berhasil dihapus!');
@@ -116,13 +159,33 @@ class MasterDataController extends Controller
 
         Sector::create($payload);
 
+        AdminActivityLog::record(
+            'TAMBAH_UBAH',
+            'Master Sektor',
+            "Simpan sektor {$request->name}"
+        );
+
         return redirect()->route('master-data', ['active_tab' => 'sector'])
             ->with('success_master', 'Master Sektor / Urusan berhasil ditambahkan!');
     }
 
     public function destroySector($id)
     {
-        Sector::findOrFail($id)->delete();
+        $sector = Sector::findOrFail($id);
+        $name   = $sector->name;
+
+        try {
+            $sector->delete();
+        } catch (\Throwable $e) {
+            return redirect()->route('master-data', ['active_tab' => 'sector'])
+                ->with('error_master', "Sektor {$name} tidak dapat dihapus karena masih digunakan data lain.");
+        }
+
+        AdminActivityLog::record(
+            'HAPUS',
+            'Master Sektor',
+            "Hapus sektor {$name} (ID {$id})"
+        );
 
         return redirect()->route('master-data', ['active_tab' => 'sector'])
             ->with('success_master', 'Master Sektor / Urusan berhasil dihapus!');
@@ -149,13 +212,33 @@ class MasterDataController extends Controller
             ]
         );
 
+        AdminActivityLog::record(
+            'TAMBAH_UBAH',
+            'Master Program',
+            "Simpan program {$request->code} - {$request->name}"
+        );
+
         return redirect()->route('master-data', ['active_tab' => 'program'])
             ->with('success_master', 'Master Program / Sub-Kegiatan berhasil disimpan!');
     }
 
     public function destroyProgram($id)
     {
-        MasterProgram::findOrFail($id)->delete();
+        $program = MasterProgram::findOrFail($id);
+        $label   = "{$program->code} - {$program->name}";
+
+        try {
+            $program->delete();
+        } catch (\Throwable $e) {
+            return redirect()->route('master-data', ['active_tab' => 'program'])
+                ->with('error_master', "Program {$label} tidak dapat dihapus karena masih digunakan data lain.");
+        }
+
+        AdminActivityLog::record(
+            'HAPUS',
+            'Master Program',
+            "Hapus program {$label} (ID {$id})"
+        );
 
         return redirect()->route('master-data', ['active_tab' => 'program'])
             ->with('success_master', 'Master Program / Sub-Kegiatan berhasil dihapus!');
@@ -181,13 +264,33 @@ class MasterDataController extends Controller
             ]
         );
 
+        AdminActivityLog::record(
+            'TAMBAH_UBAH',
+            'Master Akun APBD',
+            "Simpan akun {$request->code} - {$request->name}"
+        );
+
         return redirect()->route('master-data', ['active_tab' => 'account'])
             ->with('success_master', 'Master Akun APBD berhasil disimpan!');
     }
 
     public function destroyAccount($id)
     {
-        MasterApbdAccount::findOrFail($id)->delete();
+        $account = MasterApbdAccount::findOrFail($id);
+        $label   = "{$account->code} - {$account->name}";
+
+        try {
+            $account->delete();
+        } catch (\Throwable $e) {
+            return redirect()->route('master-data', ['active_tab' => 'account'])
+                ->with('error_master', "Akun {$label} tidak dapat dihapus karena masih digunakan data lain.");
+        }
+
+        AdminActivityLog::record(
+            'HAPUS',
+            'Master Akun APBD',
+            "Hapus akun {$label} (ID {$id})"
+        );
 
         return redirect()->route('master-data', ['active_tab' => 'account'])
             ->with('success_master', 'Master Akun APBD berhasil dihapus!');

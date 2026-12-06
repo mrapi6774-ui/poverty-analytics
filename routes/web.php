@@ -81,7 +81,28 @@ Route::prefix('admin')->group(function () {
         // Hapus Massal Data per Wilayah & Tahun
         Route::delete('/data-management/bulk-delete', [DataManagementController::class, 'bulkDestroy'])
             ->name('data-management.bulk-destroy');
-        
+
+        // Log Aktivitas Admin
+        Route::get('/activity-logs', function (\Illuminate\Http\Request $request) {
+            $query = \App\Models\AdminActivityLog::latest();
+
+            if ($request->filled('action')) {
+                $query->where('action', $request->action);
+            }
+            if ($request->filled('q')) {
+                $q = $request->q;
+                $query->where(function ($sub) use ($q) {
+                    $sub->where('module', 'like', "%{$q}%")
+                        ->orWhere('description', 'like', "%{$q}%")
+                        ->orWhere('user_name', 'like', "%{$q}%");
+                });
+            }
+
+            $logs = $query->paginate(20)->withQueryString();
+
+            return view('pages.activity-logs', compact('logs'));
+        })->name('admin.logs');
+
         // Bersihkan Log Aktivitas Admin
         Route::delete('/data-management/logs/clear', [DataManagementController::class, 'clearLogs'])
             ->name('data-management.clear-logs');
