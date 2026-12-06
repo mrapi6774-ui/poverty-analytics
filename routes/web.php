@@ -4,7 +4,6 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Auth;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DataManagementController;
-use App\Http\Controllers\MasterDataController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ApbdController;
 use App\Http\Controllers\ExcelController;
@@ -60,23 +59,6 @@ Route::prefix('admin')->group(function () {
         // Unduh Template & Impor Excel (.xlsx)
         Route::get('/data-management/excel/template', [ExcelController::class, 'downloadTemplate'])->name('data-management.excel.template');
         Route::post('/data-management/excel/import', [ExcelController::class, 'import'])->name('data-management.excel.import');
-
-        // B. Kelola Data Master Referensi Publik (/admin/master-data)
-        Route::get('/master-data', [MasterDataController::class, 'index'])->name('master-data');
-        Route::post('/master-data/regency', [MasterDataController::class, 'storeRegency'])->name('master-data.store-regency');
-        Route::delete('/master-data/regency/{id}', [MasterDataController::class, 'destroyRegency'])->name('master-data.destroy-regency');
-
-        Route::post('/master-data/indicator', [MasterDataController::class, 'storeIndicator'])->name('master-data.store-indicator');
-        Route::delete('/master-data/indicator/{id}', [MasterDataController::class, 'destroyIndicator'])->name('master-data.destroy-indicator');
-
-        Route::post('/master-data/sector', [MasterDataController::class, 'storeSector'])->name('master-data.store-sector');
-        Route::delete('/master-data/sector/{id}', [MasterDataController::class, 'destroySector'])->name('master-data.destroy-sector');
-
-        Route::post('/master-data/program', [MasterDataController::class, 'storeProgram'])->name('master-data.store-program');
-        Route::delete('/master-data/program/{id}', [MasterDataController::class, 'destroyProgram'])->name('master-data.destroy-program');
-
-        Route::post('/master-data/account', [MasterDataController::class, 'storeAccount'])->name('master-data.store-account');
-        Route::delete('/master-data/account/{id}', [MasterDataController::class, 'destroyAccount'])->name('master-data.destroy-account');
 
         // Hapus Massal Data per Wilayah & Tahun
         Route::delete('/data-management/bulk-delete', [DataManagementController::class, 'bulkDestroy'])

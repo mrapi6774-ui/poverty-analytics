@@ -10,12 +10,12 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        // Jalankan Seeder Utama jika ada
         $this->call([
             MasterDataSeeder::class,
+            ProgramSeeder::class,
+            ApbdAccountSeeder::class,
         ]);
 
-        // Buat Akun Admin Default jika belum ada
         User::firstOrCreate(
             ['email' => 'admin@bappeda.go.id'],
             [

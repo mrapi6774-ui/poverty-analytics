@@ -38,11 +38,6 @@
                 </a>
             </li>
             <li class="nav-item">
-                <a class="nav-link {{ request()->routeIs('master-data') ? 'active' : '' }}" href="{{ route('master-data') }}">
-                    <i class="bi bi-folder2-open"></i> Kelola Data Master
-                </a>
-            </li>
-            <li class="nav-item">
                 <a class="nav-link {{ request()->routeIs('admin.logs') ? 'active' : '' }}" href="{{ route('admin.logs') }}">
                     <i class="bi bi-clock-history"></i> Log Aktivitas
                 </a>
