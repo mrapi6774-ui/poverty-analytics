@@ -21,7 +21,9 @@ class DataManagementController extends Controller
 
     public function index(Request $request)
     {
-        $regencies     = Regency::all();
+        $regencies = Regency::orderByRaw("FIELD(type, 'national', 'province', 'regency')")
+            ->orderBy('id')
+            ->get();
         $apbdRegencies = Regency::where('type', 'regency')->get();
 
         $indicators   = Indicator::all();

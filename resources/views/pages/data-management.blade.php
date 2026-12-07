@@ -70,7 +70,7 @@
                     </div>
                     <div class="col-md-5">
                         <select name="regency_id" class="form-select form-select-sm" required>
-                            @foreach($apbdRegencies as $reg)
+                            @foreach($regencies as $reg)
                                 <option value="{{ $reg->id }}">{{ $reg->name }}</option>
                             @endforeach
                         </select>

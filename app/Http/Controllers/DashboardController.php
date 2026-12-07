@@ -336,7 +336,9 @@ class DashboardController extends Controller
         $selectedRegency = $request->get('regency_id', 3); // Default Kab. Bangka
         $selectedYear    = $request->get('year', 2026);
 
-        $regencies = Regency::whereIn('type', ['regency', 'province'])->get();
+        $regencies = Regency::orderByRaw("FIELD(type, 'national', 'province', 'regency')")
+            ->orderBy('id')
+            ->get();
         $years = $this->getAvailableYears();
         $selectedRegObj = Regency::find($selectedRegency);
 

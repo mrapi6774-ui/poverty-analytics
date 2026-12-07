@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Poverty Analytics - Dashboard</title>
+    <title>Analisis Data Perencanaan - Dashboard</title>
     <!-- Bootstrap 5 CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <!-- Chart.js CDN -->
@@ -13,7 +13,7 @@
 
 <nav class="navbar navbar-expand-lg navbar-dark bg-primary mb-4 shadow-sm">
     <div class="container-fluid">
-        <a class="navbar-brand fw-bold" href="#">📊 Poverty Analytics</a>
+        <a class="navbar-brand fw-bold" href="#">📊 Analisis Data Perencanaan</a>
         <span class="navbar-text text-white">Provinsi Kepulauan Bangka Belitung (2025–2035)</span>
     </div>
 </nav>

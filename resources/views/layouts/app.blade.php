@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>@yield('title', 'Poverty Analytics')</title>
+    <title>@yield('title', 'Analisis Data Perencanaan')</title>
     <!-- Bootstrap 5 CSS & Icons -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
@@ -26,7 +26,7 @@
     @if(request()->is('admin*'))
         <!-- SIDEBAR PANEL ADMIN -->
         <a href="{{ route('data-management') }}" class="brand">
-            <i class="bi bi-shield-lock-fill"></i> Admin Poverty Analytics
+            <i class="bi bi-shield-lock-fill"></i> Admin Analisis Data Perencanaan
         </a>
         <div class="px-3 mb-2 text-uppercase fw-bold" style="font-size: 0.7rem; letter-spacing: 0.06em; color: #64748b;">
             Manajemen Database
@@ -68,7 +68,7 @@
     @else
         <!-- SIDEBAR PORTAL PUBLIK -->
         <a href="{{ route('time-series') }}" class="brand">
-            <i class="bi bi-graph-up-arrow"></i> Poverty Analytics
+            <i class="bi bi-graph-up-arrow"></i> Analisis Data Perencanaan
         </a>
         <div class="px-3 mb-2 text-uppercase fw-bold" style="font-size: 0.7rem; letter-spacing: 0.06em; color: #64748b;">
             Analisis & Visualisasi

@@ -42,7 +42,7 @@ class ExcelController extends Controller
         // =========================================================================
         $guideSheet = $spreadsheet->getActiveSheet();
         $guideSheet->setTitle('Panduan');
-        $guideSheet->setCellValue('A1', 'PANDUAN PENGISIAN & IMPOR DATA POVERTY ANALYTICS & APBD');
+        $guideSheet->setCellValue('A1', 'PANDUAN PENGISIAN & IMPOR DATA ANALISIS DATA PERENCANAAN & APBD');
         $guideSheet->getStyle('A1')->getFont()->setBold(true)->setSize(14);
 
         $guides = [

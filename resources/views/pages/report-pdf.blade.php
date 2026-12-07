@@ -250,7 +250,7 @@
     <div class="row mt-4 pt-3">
         <div class="col-8">
             <div class="small text-muted">
-                * Dokumen laporan ini dihasilkan secara otomatis oleh Sistem Informasi <strong>Poverty Analytics</strong>.<br>
+                * Dokumen laporan ini dihasilkan secara otomatis oleh Sistem Informasi <strong>Analisis Data Perencanaan</strong>.<br>
                 * Data disajikan sebagai bahan evaluasi perencanaan pembangunan daerah.
             </div>
         </div>

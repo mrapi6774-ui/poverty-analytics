@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login Administrator - Poverty Analytics</title>
+    <title>Login Administrator - Analisis Data Perencanaan</title>
     <!-- Bootstrap 5 CSS & Icons -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
@@ -97,7 +97,7 @@
                 <div>
                     <div class="d-flex align-items-center gap-2 mb-4">
                         <i class="bi bi-graph-up-arrow fs-2 text-warning"></i>
-                        <span class="fs-4 fw-bold">Poverty Analytics</span>
+                        <span class="fs-4 fw-bold">Analisis Data Perencanaan</span>
                     </div>
                     <h3 class="fw-bold text-white mb-3">Portal Pengelola Data & APBD</h3>
                     <p class="text-white-50 mb-4">

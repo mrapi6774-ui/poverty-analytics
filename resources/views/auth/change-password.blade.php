@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Ubah Kata Sandi Admin - Poverty Analytics')
+@section('title', 'Ubah Kata Sandi Admin - Analisis Data Perencanaan')
 @section('page-title', '🔐 Pengaturan Keamanan Akun Admin')
 
 @section('content')
