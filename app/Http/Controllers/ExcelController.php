@@ -47,7 +47,7 @@ class ExcelController extends Controller
 
         $guides = [
             ['A3', '1. Jangan mengubah nama Sheet (1_Indikator_Makro, 2_Ringkasan_APBD, 3_Program_Belanja_5_2) maupun urutan kolomnya.'],
-            ['A4', '2. Isi angka nominal anggaran dalam satuan JUTA RUPIAH (gunakan titik untuk desimal, contoh: 12500.50).'],
+            ['A4', '2. Isi angka nominal anggaran dalam RUPIAH PENUH tanpa Rp atau titik ribuan (contoh: 145000000000). Untuk Sheet 1_Indikator_Makro, pakai titik untuk desimal (contoh: 4.85).'],
             ['A5', '3. Baris dengan kolom nilai/nominal kosong akan dilewati (tidak menimpa data yang ada). Isi 0 jika memang bernilai nol.'],
             ['A6', '4. Total Belanja Langsung (5.2) per urusan akan otomatis dihitung ulang dari penjumlahan Sheet 3_Program_Belanja_5_2.'],
             ['A8', 'DAFTAR KODE ID WILAYAH (REGENCY_ID):'],
@@ -108,7 +108,7 @@ class ExcelController extends Controller
         // =========================================================================
         $accSheet = $spreadsheet->createSheet();
         $accSheet->setTitle('2_Ringkasan_APBD');
-        $accHeaders = ['regency_id', 'wilayah', 'tahun', 'kelompok', 'kode_akun', 'uraian_akun', 'nominal_juta'];
+        $accHeaders = ['regency_id', 'wilayah', 'tahun', 'kelompok', 'kode_akun', 'uraian_akun', 'nominal_rp'];
         $accSheet->fromArray($accHeaders, null, 'A1');
         $accSheet->getStyle('A1:G1')->applyFromArray($headerStyle);
 
@@ -128,6 +128,11 @@ class ExcelController extends Controller
                 $existingAcc[$acc->id] ?? '',
             ], null, "A{$r}");
             $r++;
+        }
+        if ($r > 2) {
+            $accSheet->getStyle("G2:G" . ($r - 1))
+                ->getNumberFormat()
+                ->setFormatCode('#,##0');
         }
         foreach (range('A', 'G') as $col) {
             $accSheet->getColumnDimension($col)->setAutoSize(true);
@@ -187,6 +192,11 @@ class ExcelController extends Controller
                 $exp ? $exp->modal_expense : '',
             ], null, "A{$r}");
             $r++;
+        }
+        if ($r > 2) {
+            $progSheet->getStyle("G2:I" . ($r - 1))
+                ->getNumberFormat()
+                ->setFormatCode('#,##0');
         }
         foreach (range('A', 'I') as $col) {
             $progSheet->getColumnDimension($col)->setAutoSize(true);
@@ -373,7 +383,7 @@ class ExcelController extends Controller
 
             $fileName = $request->file('excel_file')->getClientOriginalName();
             AdminActivityLog::record('IMPOR_EXCEL', 'Impor Massal Excel', "Impor berkas '{$fileName}' ({$countInd} Indikator, {$countAcc} Akun APBD, {$countProg} Sub-Kegiatan)");
-            
+
             return redirect()->route('data-management')
                 ->with('success_excel', "Impor Excel selesai! Berhasil memproses {$countInd} Indikator, {$countAcc} Akun Ringkasan APBD, dan {$countProg} Sub-Kegiatan Program (5.2).");
         } catch (\Throwable $e) {

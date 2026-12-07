@@ -235,7 +235,7 @@
                                 <td><span class="badge bg-info text-dark">Ekonomi & Kerja</span></td>
                                 <td class="fw-semibold">PDRB per Kapita</td>
                                 <td>Nilai PDRB dibagi jumlah penduduk pertengahan tahun, mencerminkan rata-rata pendapatan per penduduk.</td>
-                                <td>Juta Rp/kap/thn</td>
+                                <td>Rp/kap/thn</td>
                                 <td class="text-center text-primary fw-bold">↑ Meningkat</td>
                             </tr>
                             <tr>

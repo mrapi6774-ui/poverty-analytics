@@ -321,7 +321,7 @@
                             </div>
 
                             <div class="mb-3">
-                                <label class="form-label fw-semibold">Nominal Anggaran (Juta Rp):</label>
+                                <label class="form-label fw-semibold">Nominal Anggaran (Rp):</label>
                                 <input type="number" step="0.01" min="0" name="amount" class="form-control" placeholder="Contoh: 250000" required>
                             </div>
 
@@ -613,15 +613,15 @@
                                 </select>
                             </div>
                             <div class="mb-2">
-                                <label class="form-label fw-semibold">B. Pegawai (Juta Rp):</label>
+                                <label class="form-label fw-semibold">B. Pegawai (Rp):</label>
                                 <input type="number" step="0.01" min="0" name="pegawai_expense" class="form-control" value="0" required>
                             </div>
                             <div class="mb-2">
-                                <label class="form-label fw-semibold">B. Barang & Jasa (Juta Rp):</label>
+                                <label class="form-label fw-semibold">B. Barang & Jasa (Rp):</label>
                                 <input type="number" step="0.01" min="0" name="barang_jasa_expense" class="form-control" value="0" required>
                             </div>
                             <div class="mb-3">
-                                <label class="form-label fw-semibold">B. Modal (Juta Rp):</label>
+                                <label class="form-label fw-semibold">B. Modal (Rp):</label>
                                 <input type="number" step="0.01" min="0" name="modal_expense" class="form-control" value="0" required>
                             </div>
                             <button type="submit" class="btn btn-dark w-100 fw-bold">Simpan & Sinkronkan Anggaran</button>
@@ -794,4 +794,67 @@
 
 
 
+@endsection
+
+@section('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const tabPanes = document.querySelectorAll('#dataTabContent .tab-pane');
+
+    async function updatePaneFromUrl(pane, url) {
+        const rightCol = pane.querySelector('.col-lg-8');
+        if (!rightCol) return;
+
+        rightCol.style.opacity = '0.55';
+        rightCol.style.pointerEvents = 'none';
+
+        try {
+            const response = await fetch(url, {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            });
+            if (!response.ok) throw new Error('Gagal memuat filter');
+
+            const html = await response.text();
+            const doc = new DOMParser().parseFromString(html, 'text/html');
+            const freshRightCol = doc.querySelector(`#${pane.id} .col-lg-8`);
+
+            if (freshRightCol) {
+                rightCol.innerHTML = freshRightCol.innerHTML;
+            }
+        } catch (err) {
+            window.location.href = url;
+            return;
+        } finally {
+            rightCol.style.opacity = '';
+            rightCol.style.pointerEvents = '';
+        }
+    }
+
+    tabPanes.forEach((pane) => {
+        // Cegat submit form filter (method GET) di kolom kanan tiap tab
+        pane.addEventListener('submit', function (e) {
+            const form = e.target;
+            if (!form.closest('.col-lg-8')) return;
+            if ((form.getAttribute('method') || 'GET').toUpperCase() !== 'GET') return;
+
+            e.preventDefault();
+            const params = new URLSearchParams(new FormData(form));
+            const baseUrl = form.getAttribute('action') || window.location.pathname;
+            updatePaneFromUrl(pane, `${baseUrl}?${params.toString()}`);
+        });
+
+        // Cegat tombol Reset filter & link pagination di kolom kanan tiap tab
+        pane.addEventListener('click', function (e) {
+            const link = e.target.closest('.col-lg-8 a[href]');
+            if (!link) return;
+
+            const href = link.getAttribute('href');
+            if (!href || href === '#') return;
+
+            e.preventDefault();
+            updatePaneFromUrl(pane, link.href);
+        });
+    });
+});
+</script>
 @endsection

@@ -62,7 +62,7 @@
                             };
                         @endphp
                         <tr>
-                            <td class="ps-3 text-muted text-nowrap">{{ $log->created_at->format('d M Y, H:i') }}</td>
+                            <td class="ps-3 text-muted text-nowrap">{{ $log->created_at->timezone('Asia/Jakarta')->format('d M Y, H:i') }} WIB</td>
                             <td class="fw-semibold text-nowrap">{{ $log->user_name }}</td>
                             <td class="text-nowrap"><span class="badge {{ $badgeClass }}">{{ $log->action }}</span></td>
                             <td class="fw-semibold text-dark text-nowrap">{{ $log->module }}</td>

@@ -164,5 +164,154 @@
         }
     });
 </script>
+
+@if(!request()->is('admin*'))
+<script>
+(function () {
+    const STORAGE_KEY = 'public_sidebar_filter_urls_v1';
+    const sidebarLinks = Array.from(document.querySelectorAll('.sidebar .nav-link[href]'));
+    const mainContent  = document.querySelector('.main-content');
+    const pageTitleEl  = document.querySelector('.topbar h5');
+
+    if (!sidebarLinks.length || !mainContent) return;
+
+    function loadSavedUrls() {
+        try {
+            return JSON.parse(sessionStorage.getItem(STORAGE_KEY) || '{}');
+        } catch (_) {
+            return {};
+        }
+    }
+
+    function saveUrl(urlString) {
+        try {
+            const u = new URL(urlString, window.location.origin);
+            const map = loadSavedUrls();
+            map[u.pathname] = u.pathname + u.search;
+            sessionStorage.setItem(STORAGE_KEY, JSON.stringify(map));
+        } catch (_) {}
+    }
+
+    function setActiveLink(pathname) {
+        sidebarLinks.forEach((link) => {
+            const linkPath = new URL(link.href, window.location.origin).pathname;
+            link.classList.toggle('active', linkPath === pathname);
+        });
+    }
+
+    function destroyCharts() {
+        if (typeof Chart === 'undefined' || !Chart.instances) return;
+        Object.values(Chart.instances).forEach((chart) => {
+            try { chart.destroy(); } catch (_) {}
+        });
+    }
+
+    function collectPageScripts(doc) {
+        const scripts = Array.from(doc.querySelectorAll('script'));
+        return scripts.filter((s) => {
+            if (s.src) return false;
+            const text = s.textContent || '';
+            if (text.includes('public_sidebar_filter_urls_v1')) return false;
+            if (text.includes('adminProfileBtn')) return false;
+            return text.trim().length > 0;
+        });
+    }
+
+    function runPageScripts(scriptNodes) {
+        const fakeDoc = new Proxy(document, {
+            get(target, prop) {
+                if (prop === 'addEventListener') {
+                    return function (type, listener, options) {
+                        if (type === 'DOMContentLoaded' && typeof listener === 'function') {
+                            listener.call(document, new Event('DOMContentLoaded'));
+                            return;
+                        }
+                        return target.addEventListener(type, listener, options);
+                    };
+                }
+                const val = target[prop];
+                return typeof val === 'function' ? val.bind(target) : val;
+            }
+        });
+
+        scriptNodes.forEach((node) => {
+            try {
+                const fn = new Function('document', node.textContent);
+                fn(fakeDoc);
+            } catch (err) {
+                console.error('Gagal menjalankan skrip halaman:', err);
+            }
+        });
+    }
+
+    async function navigateNoReload(targetUrl) {
+        mainContent.style.opacity = '0.55';
+        mainContent.style.pointerEvents = 'none';
+
+        try {
+            const res = await fetch(targetUrl, {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+
+            const html = await res.text();
+            const doc  = new DOMParser().parseFromString(html, 'text/html');
+            const freshMain = doc.querySelector('.main-content');
+            if (!freshMain) throw new Error('Konten utama tidak ditemukan');
+
+            destroyCharts();
+            mainContent.innerHTML = freshMain.innerHTML;
+
+            const freshTitle = doc.querySelector('.topbar h5');
+            if (pageTitleEl && freshTitle) {
+                pageTitleEl.innerHTML = freshTitle.innerHTML;
+            }
+            if (doc.title) {
+                document.title = doc.title;
+            }
+
+            const resolved = new URL(targetUrl, window.location.origin);
+            setActiveLink(resolved.pathname);
+            saveUrl(resolved.href);
+            history.replaceState(null, '', resolved.pathname + resolved.search);
+
+            runPageScripts(collectPageScripts(doc));
+        } catch (_) {
+            window.location.href = targetUrl;
+            return;
+        } finally {
+            mainContent.style.opacity = '';
+            mainContent.style.pointerEvents = '';
+        }
+    }
+
+    // Simpan kondisi halaman saat pertama dibuka
+    saveUrl(window.location.href);
+
+    // Klik sidebar publik -> balik ke filter terakhir menu itu tanpa reload
+    sidebarLinks.forEach((link) => {
+        link.addEventListener('click', function (e) {
+            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+            e.preventDefault();
+
+            const linkUrl = new URL(link.href, window.location.origin);
+            const saved   = loadSavedUrls()[linkUrl.pathname];
+            navigateNoReload(saved || linkUrl.href);
+        });
+    });
+
+    // Submit form filter (GET) di halaman publik -> simpan & muat tanpa reload
+    mainContent.addEventListener('submit', function (e) {
+        const form = e.target;
+        if ((form.getAttribute('method') || 'GET').toUpperCase() !== 'GET') return;
+
+        e.preventDefault();
+        const params  = new URLSearchParams(new FormData(form));
+        const baseUrl = form.getAttribute('action') || window.location.pathname;
+        navigateNoReload(`${baseUrl}?${params.toString()}`);
+    });
+})();
+</script>
+@endif
 </body>
 </html>
