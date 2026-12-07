@@ -7,7 +7,7 @@
                 <h5 class="m-0 fw-bold" id="guideModalTitle">
                     <i class="bi bi-book-half me-2"></i>Panduan & Kamus Indikator Makro / APBD
                 </h5>
-                <small class="opacity-75">Referensi Definisi Operasional (26 Indikator), Rumus Analisis, dan Cara Membaca Grafik</small>
+                <small class="opacity-75">Referensi Definisi Operasional (36 Indikator), Rumus Analisis, dan Cara Membaca Grafik</small>
             </div>
             <button type="button" class="btn-close btn-close-white" id="closeGuideModalBtn" aria-label="Tutup"></button>
         </div>
@@ -17,7 +17,7 @@
             <ul class="nav nav-tabs border-bottom-0 gap-1" id="guideModalTabs">
                 <li class="nav-item">
                     <button type="button" class="nav-link fw-semibold active guide-tab-btn" data-target="#guide-tab-kamus">
-                        <i class="bi bi-list-ul me-1"></i> 1. Kamus 26 Indikator
+                        <i class="bi bi-list-ul me-1"></i> 1. Kamus 36 Indikator
                     </button>
                 </li>
                 <li class="nav-item">
@@ -36,10 +36,10 @@
         <!-- Isi Konten Modal -->
         <div class="guide-modal-body p-4">
 
-            <!-- TAB 1: KAMUS 26 INDIKATOR (5 SEKTOR) -->
+            <!-- TAB 1: KAMUS 36 INDIKATOR (5 SEKTOR) -->
             <div class="guide-tab-pane" id="guide-tab-kamus">
                 <div class="mb-3">
-                    <input type="text" id="guideSearchInput" class="form-control form-control-sm" placeholder="🔍 Cari nama indikator atau istilah (misal: P0, Stunting, Gini, RLS)...">
+                    <input type="text" id="guideSearchInput" class="form-control form-control-sm" placeholder="🔍 Cari nama indikator atau istilah (misal: P0, IPM, Stunting, Gini, Inflasi)...">
                 </div>
 
                 <div class="table-responsive" style="max-height: 400px; overflow-y: auto;">
@@ -90,6 +90,20 @@
                                 <td>Ribu Jiwa</td>
                                 <td class="text-center text-success fw-bold">↓ Menurun</td>
                             </tr>
+                            <tr>
+                                <td><span class="badge bg-danger">Kemiskinan Makro</span></td>
+                                <td class="fw-semibold">Indeks Pembangunan Manusia (IPM)</td>
+                                <td>Ukuran capaian pembangunan manusia dari dimensi umur panjang dan hidup sehat, pengetahuan, serta standar hidup layak.</td>
+                                <td>Poin</td>
+                                <td class="text-center text-primary fw-bold">↑ Meningkat</td>
+                            </tr>
+                            <tr>
+                                <td><span class="badge bg-danger">Kemiskinan Makro</span></td>
+                                <td class="fw-semibold">Indeks Ketimpangan Gender (IKG)</td>
+                                <td>Ukuran hilangnya potensi pembangunan manusia akibat ketimpangan capaian antara perempuan dan laki-laki.</td>
+                                <td>Poin</td>
+                                <td class="text-center text-success fw-bold">↓ Menurun</td>
+                            </tr>
 
                             <!-- Sektor 2: Pendidikan -->
                             <tr>
@@ -134,6 +148,13 @@
                                 <td>Rasio</td>
                                 <td class="text-center text-muted">Ideal</td>
                             </tr>
+                            <tr>
+                                <td><span class="badge bg-primary">Pendidikan</span></td>
+                                <td class="fw-semibold">Partisipasi Anak Usia 5-6 Tahun (PAUD)</td>
+                                <td>Persentase anak usia 5–6 tahun yang sedang mengikuti layanan pendidikan anak usia dini.</td>
+                                <td>Persen (%)</td>
+                                <td class="text-center text-primary fw-bold">↑ Meningkat</td>
+                            </tr>
 
                             <!-- Sektor 3: Kesehatan -->
                             <tr>
@@ -170,6 +191,27 @@
                                 <td>Ketersediaan tenaga kesehatan/puskesmas dibandingkan setiap 10.000 penduduk di suatu wilayah.</td>
                                 <td>per 10 rb Pddk</td>
                                 <td class="text-center text-primary fw-bold">↑ Meningkat</td>
+                            </tr>
+                            <tr>
+                                <td><span class="badge bg-success">Kesehatan</span></td>
+                                <td class="fw-semibold">Angka Kematian Ibu (AKI)</td>
+                                <td>Jumlah kematian ibu akibat kehamilan, persalinan, dan masa nifas per 100.000 kelahiran hidup.</td>
+                                <td>per 100.000 KH</td>
+                                <td class="text-center text-success fw-bold">↓ Menurun</td>
+                            </tr>
+                            <tr>
+                                <td><span class="badge bg-success">Kesehatan</span></td>
+                                <td class="fw-semibold">Cakupan Kepesertaan JKN</td>
+                                <td>Persentase penduduk yang terdaftar sebagai peserta aktif Jaminan Kesehatan Nasional.</td>
+                                <td>Persen (%)</td>
+                                <td class="text-center text-primary fw-bold">↑ Meningkat</td>
+                            </tr>
+                            <tr>
+                                <td><span class="badge bg-success">Kesehatan</span></td>
+                                <td class="fw-semibold">Prevalensi Ketidakcukupan Pangan</td>
+                                <td>Persentase penduduk dengan konsumsi energi pangan di bawah kebutuhan minimum untuk hidup sehat dan aktif.</td>
+                                <td>Persen (%)</td>
+                                <td class="text-center text-success fw-bold">↓ Menurun</td>
                             </tr>
 
                             <!-- Sektor 4: Infrastruktur & Perumahan -->
@@ -208,6 +250,20 @@
                                 <td>Persen (%)</td>
                                 <td class="text-center text-primary fw-bold">↑ Meningkat</td>
                             </tr>
+                            <tr>
+                                <td><span class="badge bg-warning text-dark">Infrastruktur</span></td>
+                                <td class="fw-semibold">Layanan Pengolahan Air Limbah Domestik</td>
+                                <td>Persentase rumah tangga yang memperoleh layanan pengelolaan air limbah domestik yang layak.</td>
+                                <td>Persen (%)</td>
+                                <td class="text-center text-primary fw-bold">↑ Meningkat</td>
+                            </tr>
+                            <tr>
+                                <td><span class="badge bg-warning text-dark">Infrastruktur</span></td>
+                                <td class="fw-semibold">Timbulan Sampah Terolah / Tertangani</td>
+                                <td>Persentase timbulan sampah yang tertangani atau diolah di fasilitas pengolahan sampah.</td>
+                                <td>Persen (%)</td>
+                                <td class="text-center text-primary fw-bold">↑ Meningkat</td>
+                            </tr>
 
                             <!-- Sektor 5: Ketenagakerjaan & Ekonomi -->
                             <tr>
@@ -243,6 +299,20 @@
                                 <td class="fw-semibold">Indeks Gini (Gini Ratio)</td>
                                 <td>Ukuran ketimpangan distribusi pendapatan/pengeluaran penduduk bernilai 0 (merata sempurna) hingga 1 (timpang sempurna).</td>
                                 <td>Indeks (0–1)</td>
+                                <td class="text-center text-success fw-bold">↓ Menurun</td>
+                            </tr>
+                            <tr>
+                                <td><span class="badge bg-info text-dark">Ekonomi & Kerja</span></td>
+                                <td class="fw-semibold">Kepesertaan Jaminan Sosial Ketenagakerjaan</td>
+                                <td>Persentase tenaga kerja yang terlindungi program jaminan sosial ketenagakerjaan.</td>
+                                <td>Persen (%)</td>
+                                <td class="text-center text-primary fw-bold">↑ Meningkat</td>
+                            </tr>
+                            <tr>
+                                <td><span class="badge bg-info text-dark">Ekonomi & Kerja</span></td>
+                                <td class="fw-semibold">Tingkat Inflasi</td>
+                                <td>Persentase kenaikan harga barang dan jasa konsumsi rumah tangga secara umum dalam periode tertentu.</td>
+                                <td>Persen (%)</td>
                                 <td class="text-center text-success fw-bold">↓ Menurun</td>
                             </tr>
                         </tbody>
@@ -317,7 +387,7 @@
                 <div class="list-group list-group-flush small">
                     <div class="list-group-item px-0">
                         <div class="fw-bold text-primary mb-1"><i class="bi bi-graph-up me-1"></i> 1. Trend Waktu (Time Series)</div>
-                        Menampilkan arah perkembangan indikator dari tahun <strong>2025 hingga 2035</strong> pada wilayah yang dipilih, lengkap dengan garis pembanding <strong>Provinsi Kep. Bangka Belitung</strong> dan <strong>Nasional</strong>.
+                        Menampilkan arah perkembangan indikator dari tahun <strong>2022 hingga 2035</strong> pada wilayah yang dipilih, lengkap dengan garis pembanding <strong>Provinsi Kep. Bangka Belitung</strong> dan <strong>Nasional</strong>.
                     </div>
                     <div class="list-group-item px-0">
                         <div class="fw-bold text-primary mb-1"><i class="bi bi-bar-chart-steps me-1"></i> 2. Antar Wilayah (Cross-Section)</div>
@@ -408,7 +478,7 @@
             });
         });
 
-        // Pencarian Cepat di Tabel Kamus 26 Indikator
+        // Pencarian Cepat di Tabel Kamus 36 Indikator
         const searchInput = document.getElementById('guideSearchInput');
         if (searchInput) {
             searchInput.addEventListener('input', function () {

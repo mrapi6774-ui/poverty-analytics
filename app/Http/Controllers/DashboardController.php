@@ -210,7 +210,6 @@ class DashboardController extends Controller
     ));
 }
 
-    // 4. Halaman Analisis Korelasi (Scatter Plot)
     // 4. Halaman Analisis Korelasi & Kuadran Prioritas (Scatter Plot)
     public function scatterPlot(Request $request)
     {
@@ -332,7 +331,6 @@ class DashboardController extends Controller
     }
 
     // Halaman Laporan Eksekutif & Cetak PDF
-// Halaman Laporan Eksekutif & Cetak PDF
     public function reportPDF(Request $request)
     {
         $selectedRegency = $request->get('regency_id', 3); // Default Kab. Bangka
@@ -342,11 +340,16 @@ class DashboardController extends Controller
         $years = $this->getAvailableYears();
         $selectedRegObj = Regency::find($selectedRegency);
 
-        // 1. Data Indikator Utama Wilayah
+        // 1. Data Indikator Utama Wilayah (semua yang terisi tampil, urut per sektor)
         $indicatorSummary = RegionalIndicatorData::with('indicator')
             ->where('regency_id', $selectedRegency)
             ->where('year', $selectedYear)
-            ->get();
+            ->get()
+            ->sortBy(fn($row) => [
+                $row->indicator->sector_id ?? 999,
+                $row->indicator_id,
+            ])
+            ->values();
 
         // 2. Data Ringkasan Belanja Langsung (5.2) per Urusan
         $apbdSummary = ApbdExpenditure::with('sector')
@@ -396,8 +399,10 @@ class DashboardController extends Controller
         ];
 
         // 4. Tren 5 Tahun Terakhir P0 Kemiskinan
+        $p0IndicatorId = Indicator::where('code', 'P0')->value('id') ?? 1;
+
         $p0Trend = RegionalIndicatorData::where('regency_id', $selectedRegency)
-            ->where('indicator_id', 1)
+            ->where('indicator_id', $p0IndicatorId)
             ->whereBetween('year', [$selectedYear - 4, $selectedYear])
             ->orderBy('year', 'asc')
             ->pluck('value', 'year');

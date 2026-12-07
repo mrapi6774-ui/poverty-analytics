@@ -67,6 +67,18 @@ class MasterDataSeeder extends Seeder
             ['sector_id' => $secEcon->id, 'code' => 'LPE', 'name' => 'Laju Pertumbuhan Ekonomi', 'unit' => '%', 'direction' => 'positive'],
             ['sector_id' => $secEcon->id, 'code' => 'PDRB_KAPITA', 'name' => 'PDRB per Kapita', 'unit' => 'Juta Rp/kapita/tahun', 'direction' => 'positive'],
             ['sector_id' => $secEcon->id, 'code' => 'GINI', 'name' => 'Indeks Gini', 'unit' => 'Indeks', 'direction' => 'negative'],
+
+            // Tambahan dari Kertas Kerja RPJMD (gelombang 1)
+            ['sector_id' => $secPoverty->id, 'code' => 'IPM',       'name' => 'Indeks Pembangunan Manusia',                 'unit' => 'Poin',           'direction' => 'positive'],
+            ['sector_id' => $secPoverty->id, 'code' => 'IKG',       'name' => 'Indeks Ketimpangan Gender',                  'unit' => 'Poin',           'direction' => 'negative'],
+            ['sector_id' => $secEdu->id,     'code' => 'PAUD',      'name' => 'Partisipasi Anak Usia 5-6 Tahun (PAUD)',     'unit' => '%',              'direction' => 'positive'],
+            ['sector_id' => $secHealth->id,  'code' => 'AKI',       'name' => 'Angka Kematian Ibu',                         'unit' => 'per 100.000 KH', 'direction' => 'negative'],
+            ['sector_id' => $secHealth->id,  'code' => 'JKN',       'name' => 'Cakupan Kepesertaan JKN',                    'unit' => '%',              'direction' => 'positive'],
+            ['sector_id' => $secHealth->id,  'code' => 'POU',       'name' => 'Prevalensi Ketidakcukupan Pangan',           'unit' => '%',              'direction' => 'negative'],
+            ['sector_id' => $secInfra->id,   'code' => 'LIMBAH',    'name' => 'Layanan Pengolahan Air Limbah Domestik',     'unit' => '%',              'direction' => 'positive'],
+            ['sector_id' => $secInfra->id,   'code' => 'SAMPAH',    'name' => 'Timbulan Sampah Terolah / Tertangani',       'unit' => '%',              'direction' => 'positive'],
+            ['sector_id' => $secEcon->id,    'code' => 'JAMSOSTEK', 'name' => 'Kepesertaan Jaminan Sosial Ketenagakerjaan', 'unit' => '%',              'direction' => 'positive'],
+            ['sector_id' => $secEcon->id,    'code' => 'INFLASI',   'name' => 'Tingkat Inflasi',                            'unit' => '%',              'direction' => 'negative'],
         ];
 
         foreach ($indicators as $ind) {
